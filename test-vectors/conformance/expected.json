@@ -1,0 +1,628 @@
+{
+  "records": [
+    {
+      "dispatches": [],
+      "error": null,
+      "guards": [
+        {
+          "guard": "if",
+          "priority": 0,
+          "stage": "Classify",
+          "to": "Accept"
+        },
+        {
+          "guard": "if",
+          "priority": 1,
+          "stage": "Classify",
+          "to": "Review"
+        },
+        {
+          "guard": "always",
+          "priority": 2,
+          "stage": "Classify",
+          "to": "Reject"
+        },
+        {
+          "guard": "has_value",
+          "priority": 0,
+          "stage": "Accept",
+          "to": "Inspect"
+        },
+        {
+          "guard": "missing",
+          "priority": 1,
+          "stage": "Accept",
+          "to": "Finalize"
+        },
+        {
+          "guard": "always",
+          "priority": 0,
+          "stage": "Inspect",
+          "to": "Finalize"
+        },
+        {
+          "guard": "always",
+          "priority": 0,
+          "stage": "Review",
+          "to": "Finalize"
+        },
+        {
+          "guard": "always",
+          "priority": 0,
+          "stage": "Reject",
+          "to": "Finalize"
+        }
+      ],
+      "ir_sha256": "sha256:d6032aa5ebaccf1f8ade2cc5e0064c527ef167dd946287783c22e4c993b02a14",
+      "outcome": "completed",
+      "output": {
+        "points": [
+          "stale read",
+          "cache miss"
+        ],
+        "status": "accepted"
+      },
+      "policies": [],
+      "transitions": [
+        {
+          "from": "Classify",
+          "priority": 0,
+          "reason": "explicit_transition",
+          "to": "Accept"
+        },
+        {
+          "from": "Accept",
+          "priority": 0,
+          "reason": "next_stage_required_input_available",
+          "to": "Inspect"
+        },
+        {
+          "from": "Inspect",
+          "priority": 0,
+          "reason": "explicit_transition",
+          "to": "Finalize"
+        }
+      ],
+      "vector": "guard-priority/overlapping-guards",
+      "visits": [
+        {
+          "output": {
+            "verdict": "accept"
+          },
+          "stage": "Classify"
+        },
+        {
+          "output": {
+            "detail": "stale cache read",
+            "key_points": [
+              "stale read",
+              "cache miss"
+            ]
+          },
+          "stage": "Accept"
+        },
+        {
+          "output": {
+            "inspected": true,
+            "note": "detail inspected"
+          },
+          "stage": "Inspect"
+        },
+        {
+          "output": {
+            "points": [
+              "stale read",
+              "cache miss"
+            ],
+            "status": "accepted"
+          },
+          "stage": "Finalize"
+        }
+      ],
+      "workflow": "GuardPriority"
+    },
+    {
+      "dispatches": [],
+      "error": null,
+      "guards": [
+        {
+          "guard": "if",
+          "priority": 0,
+          "stage": "Classify",
+          "to": "Accept"
+        },
+        {
+          "guard": "if",
+          "priority": 1,
+          "stage": "Classify",
+          "to": "Review"
+        },
+        {
+          "guard": "always",
+          "priority": 2,
+          "stage": "Classify",
+          "to": "Reject"
+        },
+        {
+          "guard": "has_value",
+          "priority": 0,
+          "stage": "Accept",
+          "to": "Inspect"
+        },
+        {
+          "guard": "missing",
+          "priority": 1,
+          "stage": "Accept",
+          "to": "Finalize"
+        },
+        {
+          "guard": "always",
+          "priority": 0,
+          "stage": "Inspect",
+          "to": "Finalize"
+        },
+        {
+          "guard": "always",
+          "priority": 0,
+          "stage": "Review",
+          "to": "Finalize"
+        },
+        {
+          "guard": "always",
+          "priority": 0,
+          "stage": "Reject",
+          "to": "Finalize"
+        }
+      ],
+      "ir_sha256": "sha256:d6032aa5ebaccf1f8ade2cc5e0064c527ef167dd946287783c22e4c993b02a14",
+      "outcome": "completed",
+      "output": {
+        "points": [],
+        "status": "accepted"
+      },
+      "policies": [],
+      "transitions": [
+        {
+          "from": "Classify",
+          "priority": 0,
+          "reason": "explicit_transition",
+          "to": "Accept"
+        },
+        {
+          "from": "Accept",
+          "priority": 1,
+          "reason": "skip_next_stage_required_input_missing",
+          "to": "Finalize"
+        }
+      ],
+      "vector": "guard-priority/optional-detail-missing",
+      "visits": [
+        {
+          "output": {
+            "verdict": "accept"
+          },
+          "stage": "Classify"
+        },
+        {
+          "output": {
+            "key_points": []
+          },
+          "stage": "Accept"
+        },
+        {
+          "output": {
+            "points": [],
+            "status": "accepted"
+          },
+          "stage": "Finalize"
+        }
+      ],
+      "workflow": "GuardPriority"
+    },
+    {
+      "dispatches": [],
+      "error": null,
+      "guards": [
+        {
+          "guard": "if",
+          "priority": 0,
+          "stage": "Classify",
+          "to": "Accept"
+        },
+        {
+          "guard": "if",
+          "priority": 1,
+          "stage": "Classify",
+          "to": "Review"
+        },
+        {
+          "guard": "always",
+          "priority": 2,
+          "stage": "Classify",
+          "to": "Reject"
+        },
+        {
+          "guard": "has_value",
+          "priority": 0,
+          "stage": "Accept",
+          "to": "Inspect"
+        },
+        {
+          "guard": "missing",
+          "priority": 1,
+          "stage": "Accept",
+          "to": "Finalize"
+        },
+        {
+          "guard": "always",
+          "priority": 0,
+          "stage": "Inspect",
+          "to": "Finalize"
+        },
+        {
+          "guard": "always",
+          "priority": 0,
+          "stage": "Review",
+          "to": "Finalize"
+        },
+        {
+          "guard": "always",
+          "priority": 0,
+          "stage": "Reject",
+          "to": "Finalize"
+        }
+      ],
+      "ir_sha256": "sha256:d6032aa5ebaccf1f8ade2cc5e0064c527ef167dd946287783c22e4c993b02a14",
+      "outcome": "completed",
+      "output": {
+        "points": [],
+        "status": "review"
+      },
+      "policies": [],
+      "transitions": [
+        {
+          "from": "Classify",
+          "priority": 1,
+          "reason": "explicit_transition",
+          "to": "Review"
+        },
+        {
+          "from": "Review",
+          "priority": 0,
+          "reason": "explicit_transition",
+          "to": "Finalize"
+        }
+      ],
+      "vector": "guard-priority/review-band",
+      "visits": [
+        {
+          "output": {
+            "verdict": "review"
+          },
+          "stage": "Classify"
+        },
+        {
+          "output": {
+            "flagged": true,
+            "summary": "near zero"
+          },
+          "stage": "Review"
+        },
+        {
+          "output": {
+            "points": [],
+            "status": "review"
+          },
+          "stage": "Finalize"
+        }
+      ],
+      "workflow": "GuardPriority"
+    },
+    {
+      "dispatches": [],
+      "error": null,
+      "guards": [
+        {
+          "guard": "if",
+          "priority": 0,
+          "stage": "Classify",
+          "to": "Accept"
+        },
+        {
+          "guard": "if",
+          "priority": 1,
+          "stage": "Classify",
+          "to": "Review"
+        },
+        {
+          "guard": "always",
+          "priority": 2,
+          "stage": "Classify",
+          "to": "Reject"
+        },
+        {
+          "guard": "has_value",
+          "priority": 0,
+          "stage": "Accept",
+          "to": "Inspect"
+        },
+        {
+          "guard": "missing",
+          "priority": 1,
+          "stage": "Accept",
+          "to": "Finalize"
+        },
+        {
+          "guard": "always",
+          "priority": 0,
+          "stage": "Inspect",
+          "to": "Finalize"
+        },
+        {
+          "guard": "always",
+          "priority": 0,
+          "stage": "Review",
+          "to": "Finalize"
+        },
+        {
+          "guard": "always",
+          "priority": 0,
+          "stage": "Reject",
+          "to": "Finalize"
+        }
+      ],
+      "ir_sha256": "sha256:d6032aa5ebaccf1f8ade2cc5e0064c527ef167dd946287783c22e4c993b02a14",
+      "outcome": "completed",
+      "output": {
+        "points": [],
+        "status": "rejected"
+      },
+      "policies": [],
+      "transitions": [
+        {
+          "from": "Classify",
+          "priority": 2,
+          "reason": "explicit_transition",
+          "to": "Reject"
+        },
+        {
+          "from": "Reject",
+          "priority": 0,
+          "reason": "explicit_transition",
+          "to": "Finalize"
+        }
+      ],
+      "vector": "guard-priority/fall-through",
+      "visits": [
+        {
+          "output": {
+            "verdict": "reject"
+          },
+          "stage": "Classify"
+        },
+        {
+          "output": {
+            "reason": "score below review band"
+          },
+          "stage": "Reject"
+        },
+        {
+          "output": {
+            "points": [],
+            "status": "rejected"
+          },
+          "stage": "Finalize"
+        }
+      ],
+      "workflow": "GuardPriority"
+    },
+    {
+      "dispatches": [
+        {
+          "capability": "user.confirm",
+          "stage": "Fetch",
+          "tool": "confirm"
+        },
+        {
+          "capability": "http.fetch",
+          "stage": "Fetch",
+          "tool": "fetch_url"
+        }
+      ],
+      "error": null,
+      "guards": [
+        {
+          "guard": "always",
+          "priority": 0,
+          "stage": "Draft",
+          "to": "Fetch"
+        },
+        {
+          "guard": "always",
+          "priority": 0,
+          "stage": "Fetch",
+          "to": "Report"
+        }
+      ],
+      "ir_sha256": "sha256:6888a7e30ef2703a82565cac96cc891fc58138e125359baa48f6dc155bb20c06",
+      "outcome": "completed",
+      "output": {
+        "bytes": 14,
+        "summary": "fetched data"
+      },
+      "policies": [
+        {
+          "capability": "http.fetch",
+          "decision": "allowed",
+          "kind": "deny",
+          "policy_id": "deny http.fetch(url) if not url.starts_with(\"https://\")",
+          "stage": "Fetch"
+        },
+        {
+          "capability": "http.fetch",
+          "decision": "allowed",
+          "kind": "before",
+          "policy_id": "before http.fetch(url) requires user.confirm",
+          "stage": "Fetch"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "Draft",
+          "priority": 0,
+          "reason": "fallthrough",
+          "to": "Fetch"
+        },
+        {
+          "from": "Fetch",
+          "priority": 0,
+          "reason": "fallthrough",
+          "to": "Report"
+        }
+      ],
+      "vector": "approval-policy/confirmed-fetch",
+      "visits": [
+        {
+          "output": {
+            "label": "data",
+            "url": "https://example.test/data"
+          },
+          "stage": "Draft"
+        },
+        {
+          "output": {
+            "body": "synthetic body",
+            "status": "ok"
+          },
+          "stage": "Fetch"
+        },
+        {
+          "output": {
+            "bytes": 14,
+            "summary": "fetched data"
+          },
+          "stage": "Report"
+        }
+      ],
+      "workflow": "ApprovalPolicy"
+    },
+    {
+      "dispatches": [
+        {
+          "capability": "user.confirm",
+          "stage": "Fetch",
+          "tool": "confirm"
+        }
+      ],
+      "error": {
+        "message": "Policy 'before http.fetch(url) requires user.confirm': user.confirm returned False, blocking capability 'http.fetch'",
+        "type": "PolicyDeniedError"
+      },
+      "guards": [
+        {
+          "guard": "always",
+          "priority": 0,
+          "stage": "Draft",
+          "to": "Fetch"
+        },
+        {
+          "guard": "always",
+          "priority": 0,
+          "stage": "Fetch",
+          "to": "Report"
+        }
+      ],
+      "ir_sha256": "sha256:6888a7e30ef2703a82565cac96cc891fc58138e125359baa48f6dc155bb20c06",
+      "outcome": "policy-denied",
+      "output": null,
+      "policies": [
+        {
+          "capability": "http.fetch",
+          "decision": "allowed",
+          "kind": "deny",
+          "policy_id": "deny http.fetch(url) if not url.starts_with(\"https://\")",
+          "stage": "Fetch"
+        },
+        {
+          "capability": "http.fetch",
+          "decision": "denied",
+          "kind": "before",
+          "policy_id": "before http.fetch(url) requires user.confirm",
+          "stage": "Fetch"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "Draft",
+          "priority": 0,
+          "reason": "fallthrough",
+          "to": "Fetch"
+        }
+      ],
+      "vector": "approval-policy/declined-confirmation",
+      "visits": [
+        {
+          "output": {
+            "label": "data",
+            "url": "https://example.test/data"
+          },
+          "stage": "Draft"
+        }
+      ],
+      "workflow": "ApprovalPolicy"
+    },
+    {
+      "dispatches": [],
+      "error": {
+        "message": "Policy 'deny http.fetch(url) if not url.starts_with(\"https://\")' denied capability 'http.fetch'",
+        "type": "PolicyDeniedError"
+      },
+      "guards": [
+        {
+          "guard": "always",
+          "priority": 0,
+          "stage": "Draft",
+          "to": "Fetch"
+        },
+        {
+          "guard": "always",
+          "priority": 0,
+          "stage": "Fetch",
+          "to": "Report"
+        }
+      ],
+      "ir_sha256": "sha256:6888a7e30ef2703a82565cac96cc891fc58138e125359baa48f6dc155bb20c06",
+      "outcome": "policy-denied",
+      "output": null,
+      "policies": [
+        {
+          "capability": "http.fetch",
+          "decision": "denied",
+          "kind": "deny",
+          "policy_id": "deny http.fetch(url) if not url.starts_with(\"https://\")",
+          "stage": "Fetch"
+        }
+      ],
+      "transitions": [
+        {
+          "from": "Draft",
+          "priority": 0,
+          "reason": "fallthrough",
+          "to": "Fetch"
+        }
+      ],
+      "vector": "approval-policy/non-https-denied",
+      "visits": [
+        {
+          "output": {
+            "label": "insecure",
+            "url": "http://insecure.test/data"
+          },
+          "stage": "Draft"
+        }
+      ],
+      "workflow": "ApprovalPolicy"
+    }
+  ],
+  "schema_version": 1
+}

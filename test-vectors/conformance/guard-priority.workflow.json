@@ -1,0 +1,387 @@
+{
+  "ir_version": "0.1",
+  "kind": "workflow_ir",
+  "source": {
+    "frontend": "nemo_dsl",
+    "file": "demos/conformance/fixtures/guard-priority.nemo"
+  },
+  "workflow": {
+    "id": "GuardPriority",
+    "entry": "Classify",
+    "exits": [
+      "Finalize"
+    ],
+    "transition_semantics": {
+      "selection": "first_match_by_priority",
+      "no_match": "error_unless_exit"
+    }
+  },
+  "inputs": [
+    {
+      "id": "score",
+      "type": "number"
+    },
+    {
+      "id": "note",
+      "type": "string"
+    }
+  ],
+  "capabilities": [],
+  "policies": [],
+  "nodes": [
+    {
+      "id": "Classify",
+      "annotations": [
+        "entry"
+      ],
+      "prompt": "Classify the score.",
+      "reads": [
+        {
+          "ref": {
+            "kind": "input",
+            "name": "score"
+          },
+          "optional": false,
+          "origin": "implicit_entry_input"
+        },
+        {
+          "ref": {
+            "kind": "input",
+            "name": "note"
+          },
+          "optional": false,
+          "origin": "implicit_entry_input"
+        }
+      ],
+      "writes": [
+        {
+          "name": "verdict",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "requires": [],
+      "transitions": [
+        {
+          "to": "Accept",
+          "priority": 0,
+          "reason": "explicit_transition",
+          "guard": {
+            "kind": "if",
+            "cond": {
+              "kind": "compare",
+              "op": "gt",
+              "left": {
+                "kind": "ref",
+                "ref": {
+                  "kind": "input",
+                  "name": "score"
+                }
+              },
+              "right": {
+                "kind": "literal",
+                "type": "number",
+                "value": 0
+              }
+            }
+          }
+        },
+        {
+          "to": "Review",
+          "priority": 1,
+          "reason": "explicit_transition",
+          "guard": {
+            "kind": "if",
+            "cond": {
+              "kind": "compare",
+              "op": "gt",
+              "left": {
+                "kind": "ref",
+                "ref": {
+                  "kind": "input",
+                  "name": "score"
+                }
+              },
+              "right": {
+                "kind": "binop",
+                "op": "sub",
+                "left": {
+                  "kind": "literal",
+                  "type": "number",
+                  "value": 0
+                },
+                "right": {
+                  "kind": "literal",
+                  "type": "number",
+                  "value": 10
+                }
+              }
+            }
+          }
+        },
+        {
+          "to": "Reject",
+          "priority": 2,
+          "reason": "explicit_transition",
+          "guard": {
+            "kind": "always"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Accept",
+      "annotations": [],
+      "prompt": "Produce the accept path.",
+      "reads": [],
+      "writes": [
+        {
+          "name": "detail",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "key_points",
+          "type": "string[]",
+          "optional": false
+        }
+      ],
+      "requires": [],
+      "transitions": [
+        {
+          "to": "Inspect",
+          "priority": 0,
+          "reason": "next_stage_required_input_available",
+          "guard": {
+            "kind": "has_value",
+            "ref": {
+              "kind": "node_output",
+              "node": "Accept",
+              "field": "detail"
+            }
+          }
+        },
+        {
+          "to": "Finalize",
+          "priority": 1,
+          "reason": "skip_next_stage_required_input_missing",
+          "guard": {
+            "kind": "missing",
+            "ref": {
+              "kind": "node_output",
+              "node": "Accept",
+              "field": "detail"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "Inspect",
+      "annotations": [],
+      "prompt": "Inspect the optional detail.",
+      "reads": [
+        {
+          "ref": {
+            "kind": "node_output",
+            "node": "Accept",
+            "field": "detail"
+          },
+          "optional": false,
+          "origin": "dsl_stage_input"
+        },
+        {
+          "ref": {
+            "kind": "node_output",
+            "node": "Accept",
+            "field": "key_points"
+          },
+          "optional": true,
+          "origin": "dsl_stage_input"
+        }
+      ],
+      "writes": [
+        {
+          "name": "inspected",
+          "type": "bool",
+          "optional": false
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "requires": [],
+      "transitions": [
+        {
+          "to": "Finalize",
+          "priority": 0,
+          "reason": "explicit_transition",
+          "guard": {
+            "kind": "always"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Finalize",
+      "annotations": [
+        "exit"
+      ],
+      "prompt": "Return the final status.",
+      "reads": [
+        {
+          "ref": {
+            "kind": "node_output",
+            "node": "Accept",
+            "field": "key_points"
+          },
+          "optional": true,
+          "origin": "dsl_stage_input"
+        },
+        {
+          "ref": {
+            "kind": "node_output",
+            "node": "Accept",
+            "field": "detail"
+          },
+          "optional": true,
+          "origin": "dsl_stage_input"
+        },
+        {
+          "ref": {
+            "kind": "node_output",
+            "node": "Inspect",
+            "field": "inspected"
+          },
+          "optional": true,
+          "origin": "dsl_stage_input"
+        },
+        {
+          "ref": {
+            "kind": "node_output",
+            "node": "Inspect",
+            "field": "note"
+          },
+          "optional": true,
+          "origin": "dsl_stage_input"
+        },
+        {
+          "ref": {
+            "kind": "node_output",
+            "node": "Review",
+            "field": "flagged"
+          },
+          "optional": true,
+          "origin": "dsl_stage_input"
+        },
+        {
+          "ref": {
+            "kind": "node_output",
+            "node": "Review",
+            "field": "summary"
+          },
+          "optional": true,
+          "origin": "dsl_stage_input"
+        },
+        {
+          "ref": {
+            "kind": "node_output",
+            "node": "Reject",
+            "field": "reason"
+          },
+          "optional": true,
+          "origin": "dsl_stage_input"
+        }
+      ],
+      "writes": [
+        {
+          "name": "status",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "points",
+          "type": "string[]",
+          "optional": false
+        }
+      ],
+      "requires": [],
+      "transitions": []
+    },
+    {
+      "id": "Review",
+      "annotations": [],
+      "prompt": "Review the verdict.",
+      "reads": [
+        {
+          "ref": {
+            "kind": "node_output",
+            "node": "Classify",
+            "field": "verdict"
+          },
+          "optional": false,
+          "origin": "dsl_stage_input"
+        }
+      ],
+      "writes": [
+        {
+          "name": "flagged",
+          "type": "bool",
+          "optional": false
+        },
+        {
+          "name": "summary",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "requires": [],
+      "transitions": [
+        {
+          "to": "Finalize",
+          "priority": 0,
+          "reason": "explicit_transition",
+          "guard": {
+            "kind": "always"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Reject",
+      "annotations": [],
+      "prompt": "Reject with a reason.",
+      "reads": [
+        {
+          "ref": {
+            "kind": "node_output",
+            "node": "Classify",
+            "field": "verdict"
+          },
+          "optional": false,
+          "origin": "dsl_stage_input"
+        }
+      ],
+      "writes": [
+        {
+          "name": "reason",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "requires": [],
+      "transitions": [
+        {
+          "to": "Finalize",
+          "priority": 0,
+          "reason": "explicit_transition",
+          "guard": {
+            "kind": "always"
+          }
+        }
+      ]
+    }
+  ]
+}

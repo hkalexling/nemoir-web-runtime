@@ -1,0 +1,251 @@
+{
+  "schema_version": 1,
+  "description": "W3 P6 frozen input/response vectors. One logical run per vector: the scripted stage responses (and, for the policy fixture, the confirmation decision and stubbed http.fetch response) are replayed identically by the Python adapter in demos/conformance/conformance.py and the Web adapter in web/nemoir-runtime/src/__tests__/conformance.test.ts. The canonical normalized decisions they must produce live in vectors/expected.json.",
+  "workflows": [
+    {
+      "workflow_id": "GuardPriority",
+      "slug": "guard-priority",
+      "fixture": "demos/conformance/fixtures/guard-priority.nemo",
+      "ir_sha256": "sha256:d6032aa5ebaccf1f8ade2cc5e0064c527ef167dd946287783c22e4c993b02a14",
+      "web_workflow": "demos/conformance/vectors/web/guard-priority.workflow.json",
+      "vectors": [
+        {
+          "id": "overlapping-guards",
+          "description": "score=5 matches both `score > 0` and `score > -10`; source order must select Accept. Accept.detail is present, so the inferred has_value edge runs Inspect.",
+          "inputs": {
+            "score": 5,
+            "note": "positive score"
+          },
+          "stages": {
+            "Classify": {
+              "output": {
+                "verdict": "accept"
+              }
+            },
+            "Accept": {
+              "output": {
+                "detail": "stale cache read",
+                "key_points": ["stale read", "cache miss"]
+              }
+            },
+            "Inspect": {
+              "output": {
+                "inspected": true,
+                "note": "detail inspected"
+              }
+            },
+            "Finalize": {
+              "output": {
+                "status": "accepted",
+                "points": ["stale read", "cache miss"]
+              }
+            }
+          }
+        },
+        {
+          "id": "optional-detail-missing",
+          "description": "score=5 selects Accept; Accept.detail is absent, so the inferred missing edge skips Inspect and goes straight to Finalize. The required key_points array is empty and must stay an empty array.",
+          "inputs": {
+            "score": 5,
+            "note": "positive score without detail"
+          },
+          "stages": {
+            "Classify": {
+              "output": {
+                "verdict": "accept"
+              }
+            },
+            "Accept": {
+              "output": {
+                "key_points": []
+              }
+            },
+            "Finalize": {
+              "output": {
+                "status": "accepted",
+                "points": []
+              }
+            }
+          }
+        },
+        {
+          "id": "review-band",
+          "description": "score=-5 matches only `score > -10`, so priority 1 selects Review.",
+          "inputs": {
+            "score": -5,
+            "note": "review band"
+          },
+          "stages": {
+            "Classify": {
+              "output": {
+                "verdict": "review"
+              }
+            },
+            "Review": {
+              "output": {
+                "flagged": true,
+                "summary": "near zero"
+              }
+            },
+            "Finalize": {
+              "output": {
+                "status": "review",
+                "points": []
+              }
+            }
+          }
+        },
+        {
+          "id": "fall-through",
+          "description": "score=-25 matches neither if guard, so the `transition else` fall-through selects Reject.",
+          "inputs": {
+            "score": -25,
+            "note": "below review band"
+          },
+          "stages": {
+            "Classify": {
+              "output": {
+                "verdict": "reject"
+              }
+            },
+            "Reject": {
+              "output": {
+                "reason": "score below review band"
+              }
+            },
+            "Finalize": {
+              "output": {
+                "status": "rejected",
+                "points": []
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "workflow_id": "ApprovalPolicy",
+      "slug": "approval-policy",
+      "fixture": "demos/conformance/fixtures/approval-policy.nemo",
+      "ir_sha256": "sha256:6888a7e30ef2703a82565cac96cc891fc58138e125359baa48f6dc155bb20c06",
+      "web_workflow": "demos/conformance/vectors/web/approval-policy.workflow.json",
+      "vectors": [
+        {
+          "id": "confirmed-fetch",
+          "description": "HTTPS URL and confirm=true: the deny policy allows the call, the before policy confirms it, and the stubbed fetch dispatch completes.",
+          "inputs": {
+            "request": "fetch the dataset",
+            "source_url": "https://example.test/data"
+          },
+          "confirm": true,
+          "fetch_response": {
+            "body": "synthetic body",
+            "status": "ok"
+          },
+          "stages": {
+            "Draft": {
+              "output": {
+                "url": "https://example.test/data",
+                "label": "data"
+              }
+            },
+            "Fetch": {
+              "call": {
+                "capability": "http.fetch",
+                "tool": "fetch_url",
+                "args": {
+                  "url": "https://example.test/data",
+                  "method": "GET"
+                }
+              },
+              "output": {
+                "body": "synthetic body",
+                "status": "ok"
+              }
+            },
+            "Report": {
+              "output": {
+                "summary": "fetched data",
+                "bytes": 14
+              }
+            }
+          }
+        },
+        {
+          "id": "declined-confirmation",
+          "description": "HTTPS URL but confirm=false: the before policy denies the dispatch, so the fetch handler never runs and the run fails with PolicyDeniedError.",
+          "inputs": {
+            "request": "fetch the dataset",
+            "source_url": "https://example.test/data"
+          },
+          "confirm": false,
+          "stages": {
+            "Draft": {
+              "output": {
+                "url": "https://example.test/data",
+                "label": "data"
+              }
+            },
+            "Fetch": {
+              "call": {
+                "capability": "http.fetch",
+                "tool": "fetch_url",
+                "args": {
+                  "url": "https://example.test/data",
+                  "method": "GET"
+                }
+              },
+              "output": {
+                "body": "unused",
+                "status": "unused"
+              }
+            },
+            "Report": {
+              "output": {
+                "summary": "unused",
+                "bytes": 0
+              }
+            }
+          }
+        },
+        {
+          "id": "non-https-denied",
+          "description": "Plain-HTTP URL with confirm=true: the deny policy refuses the dispatch before the before policy is reached.",
+          "inputs": {
+            "request": "fetch the insecure dataset",
+            "source_url": "http://insecure.test/data"
+          },
+          "confirm": true,
+          "stages": {
+            "Draft": {
+              "output": {
+                "url": "http://insecure.test/data",
+                "label": "insecure"
+              }
+            },
+            "Fetch": {
+              "call": {
+                "capability": "http.fetch",
+                "tool": "fetch_url",
+                "args": {
+                  "url": "http://insecure.test/data",
+                  "method": "GET"
+                }
+              },
+              "output": {
+                "body": "unused",
+                "status": "unused"
+              }
+            },
+            "Report": {
+              "output": {
+                "summary": "unused",
+                "bytes": 0
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

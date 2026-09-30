@@ -1,0 +1,239 @@
+{
+  "ir_version": "0.1",
+  "kind": "workflow_ir",
+  "source": {
+    "frontend": "nemo_dsl",
+    "file": "demos/conformance/fixtures/approval-policy.nemo"
+  },
+  "workflow": {
+    "id": "ApprovalPolicy",
+    "entry": "Draft",
+    "exits": [
+      "Report"
+    ],
+    "transition_semantics": {
+      "selection": "first_match_by_priority",
+      "no_match": "error_unless_exit"
+    }
+  },
+  "inputs": [
+    {
+      "id": "request",
+      "type": "string"
+    },
+    {
+      "id": "source_url",
+      "type": "string"
+    }
+  ],
+  "capabilities": [
+    "http.fetch",
+    "user.confirm"
+  ],
+  "policies": [
+    {
+      "id": "before http.fetch(url) requires user.confirm",
+      "kind": "before",
+      "trigger": {
+        "capability": "http.fetch",
+        "bind": {
+          "url": {
+            "kind": "arg",
+            "name": "url"
+          }
+        }
+      },
+      "requires": [
+        {
+          "capability": "user.confirm"
+        }
+      ]
+    },
+    {
+      "id": "deny http.fetch(url) if not url.starts_with(\"https://\")",
+      "kind": "deny",
+      "trigger": {
+        "capability": "http.fetch",
+        "bind": {
+          "url": {
+            "kind": "arg",
+            "name": "url"
+          }
+        }
+      },
+      "condition": {
+        "kind": "not",
+        "expr": {
+          "kind": "method_call",
+          "receiver": {
+            "kind": "ref",
+            "ref": {
+              "kind": "bound",
+              "name": "url"
+            }
+          },
+          "method": "starts_with",
+          "args": [
+            {
+              "kind": "literal",
+              "type": "string",
+              "value": "https://"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "id": "Draft",
+      "annotations": [
+        "entry"
+      ],
+      "prompt": "Draft a fetch request for the user request.",
+      "reads": [
+        {
+          "ref": {
+            "kind": "input",
+            "name": "request"
+          },
+          "optional": false,
+          "origin": "implicit_entry_input"
+        },
+        {
+          "ref": {
+            "kind": "input",
+            "name": "source_url"
+          },
+          "optional": false,
+          "origin": "implicit_entry_input"
+        }
+      ],
+      "writes": [
+        {
+          "name": "url",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "requires": [],
+      "transitions": [
+        {
+          "to": "Fetch",
+          "priority": 0,
+          "reason": "fallthrough",
+          "guard": {
+            "kind": "always"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Fetch",
+      "annotations": [],
+      "prompt": "Fetch the drafted request.",
+      "reads": [
+        {
+          "ref": {
+            "kind": "node_output",
+            "node": "Draft",
+            "field": "url"
+          },
+          "optional": false,
+          "origin": "dsl_stage_input"
+        },
+        {
+          "ref": {
+            "kind": "node_output",
+            "node": "Draft",
+            "field": "label"
+          },
+          "optional": false,
+          "origin": "dsl_stage_input"
+        }
+      ],
+      "writes": [
+        {
+          "name": "body",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "requires": [
+        {
+          "capability": "http.fetch"
+        }
+      ],
+      "transitions": [
+        {
+          "to": "Report",
+          "priority": 0,
+          "reason": "fallthrough",
+          "guard": {
+            "kind": "always"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Report",
+      "annotations": [
+        "exit"
+      ],
+      "prompt": "Report the fetch result.",
+      "reads": [
+        {
+          "ref": {
+            "kind": "node_output",
+            "node": "Fetch",
+            "field": "body"
+          },
+          "optional": false,
+          "origin": "dsl_stage_input"
+        },
+        {
+          "ref": {
+            "kind": "node_output",
+            "node": "Fetch",
+            "field": "status"
+          },
+          "optional": false,
+          "origin": "dsl_stage_input"
+        },
+        {
+          "ref": {
+            "kind": "node_output",
+            "node": "Draft",
+            "field": "label"
+          },
+          "optional": false,
+          "origin": "dsl_stage_input"
+        }
+      ],
+      "writes": [
+        {
+          "name": "summary",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "bytes",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "requires": [],
+      "transitions": []
+    }
+  ]
+}

@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nemoir.dev/schemas/w3-p6-normalized-decision-record.json",
+  "title": "W3 P6 normalized decision record",
+  "description": "One canonical cross-target decision record. An explicit normalization rule reduces a workflow run's event stream to these semantic fields: the workflow id, the verified canonical IR digest, the vector id, the ordered first-match guard table, the ordered stage visits with each runtime-normalized typed output, the ordered selected transitions (guard priority and reason), every policy decision, every dispatched tool call, the terminal outcome, the terminal error, and the exit stage's typed output. run_id, event sequence, timestamp, channels, text deltas, tool arguments, and tool-result previews are removed as the only nondeterministic or dispatch-implementation fields. List order is run order and is never rewritten; decisions are never dropped. The Python adapter (demos/conformance/conformance.py) and the Web adapter (web/nemoir-runtime/src/__tests__/conformance.test.ts) both emit records matching this schema and compare against the single frozen vectors/expected.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "workflow",
+    "ir_sha256",
+    "vector",
+    "guards",
+    "visits",
+    "transitions",
+    "policies",
+    "dispatches",
+    "outcome",
+    "error",
+    "output"
+  ],
+  "properties": {
+    "workflow": {
+      "type": "string",
+      "minLength": 1,
+      "description": "IR workflow id compiled for both targets."
+    },
+    "ir_sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "Canonical RFC 8785 digest of the emitted workflow.json, re-derived by the Python adapter and independently re-derived by the Web adapter."
+    },
+    "vector": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Frozen vector id, '<workflow slug>/<vector id>'."
+    },
+    "guards": {
+      "type": "array",
+      "description": "Ordered first-match guard table derived from the manifest: declaration order per stage, priority order within a stage.",
+      "items": { "$ref": "#/$defs/guard" }
+    },
+    "visits": {
+      "type": "array",
+      "description": "Stage visits in run order, each with the runtime-normalized typed output.",
+      "items": { "$ref": "#/$defs/visit" }
+    },
+    "transitions": {
+      "type": "array",
+      "description": "Selected transitions in run order.",
+      "items": { "$ref": "#/$defs/transition" }
+    },
+    "policies": {
+      "type": "array",
+      "description": "Policy evaluations in run order; a denial appears as decision 'denied' and is never dropped.",
+      "items": { "$ref": "#/$defs/policy" }
+    },
+    "dispatches": {
+      "type": "array",
+      "description": "Dispatched tool calls in run order (starts only; arguments and results are normalized away).",
+      "items": { "$ref": "#/$defs/dispatch" }
+    },
+    "outcome": {
+      "type": "string",
+      "enum": ["completed", "policy-denied", "error"],
+      "description": "Terminal outcome: 'completed' (run_completed), 'policy-denied' (PolicyDeniedError), or 'error' (any other runtime error)."
+    },
+    "error": {
+      "description": "Terminal error for a failed run; null for a completed run.",
+      "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/error" }]
+    },
+    "output": {
+      "description": "Exit stage's runtime-normalized typed output for a completed run; null otherwise.",
+      "oneOf": [{ "type": "null" }, { "type": "object" }]
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "outcome": { "const": "completed" } } },
+      "then": {
+        "properties": {
+          "error": { "type": "null" },
+          "output": { "type": "object" }
+        }
+      },
+      "else": {
+        "properties": {
+          "error": { "$ref": "#/$defs/error" },
+          "output": { "type": "null" }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "guard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "to", "priority", "guard"],
+      "properties": {
+        "stage": { "type": "string", "minLength": 1 },
+        "to": { "type": "string", "minLength": 1 },
+        "priority": { "type": "integer", "minimum": 0 },
+        "guard": { "type": "string", "minLength": 1 }
+      }
+    },
+    "visit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "output"],
+      "properties": {
+        "stage": { "type": "string", "minLength": 1 },
+        "output": { "type": "object" }
+      }
+    },
+    "transition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to", "priority", "reason"],
+      "properties": {
+        "from": { "type": "string", "minLength": 1 },
+        "to": { "type": "string", "minLength": 1 },
+        "priority": { "type": "integer", "minimum": 0 },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "policy_id", "kind", "capability", "decision"],
+      "properties": {
+        "stage": { "type": "string", "minLength": 1 },
+        "policy_id": { "type": "string", "minLength": 1 },
+        "kind": { "type": "string", "enum": ["before", "deny"] },
+        "capability": { "type": "string", "minLength": 1 },
+        "decision": { "type": "string", "enum": ["allowed", "denied"] }
+      }
+    },
+    "dispatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "capability", "tool"],
+      "properties": {
+        "stage": { "type": "string", "minLength": 1 },
+        "capability": { "type": "string", "minLength": 1 },
+        "tool": { "type": "string", "minLength": 1 }
+      }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "message"],
+      "properties": {
+        "type": { "type": "string", "minLength": 1 },
+        "message": { "type": "string" }
+      }
+    }
+  }
+}
