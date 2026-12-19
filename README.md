@@ -103,6 +103,15 @@ The Web trace verifier can verify Python archives containing confinement
 metadata. The Web publication scanner currently rejects those metadata keys,
 so it cannot prepare such archives for republication.
 
+## Data for trusted JavaScript
+
+With compiler 0.1.12 and Web runtime 0.6.2, `browser.js.run` accepts a
+JSON value as `input`. Strings pass through unchanged. Use a named `json`
+workflow input to supply an entire object, or assemble values with
+references such as `input: { "text": essay, "counts": [Count.total] }`.
+The runtime resolves references as data before calling the worker.
+Keep `code` a trusted literal. See the [DSL example](https://github.com/hkalexling/nemoir/blob/master/docs/dsl-and-ir.md#33-numbers-and-structured-json-exec-literals).
+
 ## Dynamic JavaScript sandbox
 
 Keep `browser.js.run` for compile-time literal, trusted workflow-author code.
