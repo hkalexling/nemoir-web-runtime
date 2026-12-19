@@ -1,5 +1,5 @@
 /**
- * W3 P6 shared-subset cross-target conformance: the Web adapter.
+ * Shared-subset cross-target conformance: the Web adapter.
  *
  * Loads the vendored copies of the frozen `demos/conformance/vectors/`
  * inputs, decodes the frozen Web-target `workflow.json` for each fixture,
@@ -10,8 +10,7 @@
  *
  * The Python adapter (`demos/conformance/conformance.py` and
  * `demos/conformance/tests/test_conformance.py`) runs the same vectors on
- * the compiled Python target; `docs/submission/fixtures/verify_sync.py`
- * pins every vendored copy byte-for-byte. The `normalization.schema.json`
+ * the compiled Python target. The `normalization.schema.json`
  * mirror below keeps the TypeScript validation and the checked-in JSON
  * Schema from drifting apart.
  */
@@ -283,7 +282,7 @@ function normalizeEvents(
       // inline from its metadata; a `before` policy stays pending until its
       // required call completes and a later `policy_denied` resolves the
       // *most recent* unresolved check of that policy, so repeated
-      // invocations are not all reported as denied (P6 review round 2).
+      // invocations are not all reported as denied.
       const metadata = event.metadata ?? {};
       const kind = metadataValue(metadata, "policy_kind", "policyKind");
       const policyId = metadataValue(metadata, "policy_id", "policyId");

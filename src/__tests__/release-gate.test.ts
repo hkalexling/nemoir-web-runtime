@@ -4,7 +4,7 @@
  * Gated by `NEMOIR_RELEASE_VERIFY=1`: only runs when explicitly invoked.
  * Asserts that `npm pack`-ed tarball's built `dist` artifacts contain the
  * fixes claimed for the published version, so a stale build cannot ship
- * to the registry (the F1 reviewer finding).
+ * to the registry.
  *
  * Run with: NEMOIR_RELEASE_VERIFY=1 npx vitest run src/__tests__/release-gate.test.ts
  */
