@@ -8,9 +8,9 @@ enforcement, model-backed stage execution, and live event streaming.
 
 NemoIR is a compiler stack for agent workflows. Canonical workflow language, IR semantics, and browser-target behavior live in the public compiler repo:
 
-- [Compiler repo](https://github.com/hkalexling/nemoir)
-- [DSL and IR spec](https://github.com/hkalexling/nemoir/blob/master/docs/dsl-and-ir.md)
-- [Web target guide](https://github.com/hkalexling/nemoir/blob/master/docs/targets/web.md)
+- [Compiler repo](https://github.com/hkalexling/nemoir-compiler)
+- [DSL and IR spec](https://github.com/hkalexling/nemoir-compiler/blob/master/docs/dsl-and-ir.md)
+- [Web target guide](https://github.com/hkalexling/nemoir-compiler/blob/master/docs/targets/web.md)
 
 ## Status
 
@@ -95,7 +95,7 @@ runtime itself does not require React.
 The browser target supports browser-safe capabilities and does not implement
 the Python runtime's execution-contract mediation, snapshot verification, or
 snapshot publication. Compile workflows for the web target and consult the
-[Web target guide](https://github.com/hkalexling/nemoir/blob/master/docs/targets/web.md)
+[Web target guide](https://github.com/hkalexling/nemoir-compiler/blob/master/docs/targets/web.md)
 for its compatibility checks. Runtime manifest decoding is defensive and does
 not replace compiler validation.
 
@@ -126,6 +126,7 @@ credentials to dynamic code. Hosts that manually construct an `Agent` must
 provide a `jsSandboxRunner`, normally:
 
 ```ts
+import { Agent } from "./agent";
 import { createOpaqueOriginJsSandbox } from "@nemoir/web-runtime";
 
 const agent = new Agent({
@@ -202,7 +203,7 @@ reusing the same library reports as the browser viewer:
 
 The artifact format, capture profiles, verification and replay levels, and
 publication gates are documented in the public compiler docs:
-[Trace artifacts](https://github.com/hkalexling/nemoir/blob/master/docs/trace.md).
+[Trace artifacts](https://github.com/hkalexling/nemoir-compiler/blob/master/docs/trace.md).
 
 ```bash
 npx nemotrace-js verify run.nemotrace                          # public levels
@@ -263,5 +264,5 @@ npx vitest run     # tests (no GPU required — WebLLM is mocked)
 
 ## Releasing
 
-Maintainers should follow [RELEASING.md](RELEASING.md); npm publication is
+Maintainers should follow `RELEASING.md` in the source repository; npm publication is
 performed only by the trusted GitHub Actions workflow.
