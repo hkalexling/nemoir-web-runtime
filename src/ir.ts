@@ -365,7 +365,11 @@ function validateJsRunInputExpr(
   switch (expr.kind) {
     case "literal": {
       const issue = jsonLiteralIssue(expr.type, expr.value);
-      if (issue !== null) issues.push({ path, message: `${prefix}: ${issue}` });
+      if (issue !== null) {
+        issues.push({ path, message: `${prefix}: ${issue}` });
+      } else if (segments.length > 0 && expr.type !== "json") {
+        issues.push({ path, message: `${prefix}: nested literals must use type 'json'` });
+      }
       return false;
     }
     case "ref": {
@@ -580,6 +584,11 @@ export function validateForWeb(ir: WorkflowIrJson): WebValidationIssue[] {
         const inputExpr = node.execution.args?.["input"];
         if (inputExpr) {
           validateJsRunInputExpr(node, inputExpr, [], inputTypes, writesPerNode, issues);
+        } else {
+          issues.push({
+            path: `nodes.${node.id}.execution.args.input`,
+            message: `deterministic stage "${node.id}" (capability browser.js.run) requires an 'input' argument`,
+          });
         }
       }
     }

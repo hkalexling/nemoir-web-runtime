@@ -487,7 +487,13 @@ describe("browser.js.run input: decode-time validation", () => {
     expect(issuesFor(ir)).toEqual([]);
   });
 
+  it("requires input even when the code ignores it", () => {
+    const ir = asWire(jsRunIr(undefined));
+    expect(issuesFor(ir).some((m) => m.includes("requires an 'input' argument"))).toBe(true);
+  });
+
   const rejected: [string, unknown, RegExp, IrOptions?][] = [
+    ["a nested scalar tag", arr(inputRef("n"), { kind: "literal", type: "number", value: 1 }), /nested literals must use type 'json'/],
     ["an undeclared input", obj({ x: inputRef("nope") }), /input\["x"\] references undeclared workflow input 'nope'/],
     ["an empty input name", arr(inputRef("")), /input\[0\] references undeclared workflow input ''/],
     ["a bound variable", obj({ x: { kind: "ref", ref: { kind: "bound", name: "code" } } }), /bound variable 'code', which exists only inside policies/],
