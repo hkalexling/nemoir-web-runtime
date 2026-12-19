@@ -548,12 +548,12 @@ export function _toJsonable(value: unknown, depth = 0): unknown {
   if (value instanceof Uint8Array) return textDecoder.decode(value);
   if (value instanceof ArrayBuffer) return textDecoder.decode(new Uint8Array(value));
   if (value instanceof Date) return value.toISOString();
+  // Object.fromEntries defines own data properties, so a `__proto__` key is
+  // kept as data rather than replacing the copy's prototype.
   if (value instanceof Map) {
-    const obj: Record<string, unknown> = {};
-    for (const [k, v] of value.entries()) {
-      obj[String(k)] = _toJsonable(v, depth + 1);
-    }
-    return obj;
+    return Object.fromEntries(
+      [...value.entries()].map(([k, v]) => [String(k), _toJsonable(v, depth + 1)]),
+    );
   }
   if (value instanceof Set) {
     const arr = [...value].map((v) => _toJsonable(v, depth + 1));
@@ -563,11 +563,9 @@ export function _toJsonable(value: unknown, depth = 0): unknown {
   if (typeof value === "object") {
     const record = value as Record<string, unknown>;
     // Detect plain object vs class - still convert keys
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(record)) {
-      out[k] = _toJsonable(v, depth + 1);
-    }
-    return out;
+    return Object.fromEntries(
+      Object.entries(record).map(([k, v]) => [k, _toJsonable(v, depth + 1)]),
+    );
   }
   throw new TraceError(`vault value of type ${typeof value} is not serializable`);
 }

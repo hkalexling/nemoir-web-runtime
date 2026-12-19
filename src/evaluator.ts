@@ -137,6 +137,13 @@ export function evalExpr(
       return evalCompare(expr, recurse);
     case "binop":
       return evalBinOp(expr, recurse);
+    case "json_object":
+    case "json_array":
+      // Rejected at decode time; fail closed if a hand-built manifest
+      // reaches a guard or policy condition with a JSON container.
+      throw new DataUnavailableError(
+        `expression kind '${expr.kind}' is only valid as the 'input' argument of a browser.js.run stage`,
+      );
   }
 }
 

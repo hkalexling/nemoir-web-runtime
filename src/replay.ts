@@ -9,6 +9,7 @@ import { parseJsonStrict } from "./canonical.js";
 import { ToolInvocationError } from "./errors.js";
 import type { WorkflowEvent, WorkflowEventSink } from "./events.js";
 import type { WorkflowManifest, StageSpec, PolicySpec, TransitionSpec, ReadSpec, RequiredCapabilitySpec, ExprSpec, GuardSpec, RefSpec, WriteSpec } from "./manifest.js";
+import { resolveJsonExecArg } from "./deterministic.js";
 import { ModelStageExecutor } from "./models.js";
 import { WorkflowRuntime } from "./runtime.js";
 import type { RunOptions } from "./runtime-types.js";
@@ -59,7 +60,25 @@ function exprFromDict(data: unknown): ExprSpec | null {
   if (data === null || data === undefined) return null;
   const m = reqDict(data, "manifest ExprSpec");
   const kind = m["kind"] as string;
-  if (!["not", "method_call", "ref", "literal", "and", "or", "compare", "binop"].includes(kind)) throw new TapedReplayError(`manifest ExprSpec has invalid kind ${JSON.stringify(kind)}`);
+  if (!["not", "method_call", "ref", "literal", "and", "or", "compare", "binop", "json_object", "json_array"].includes(kind)) throw new TapedReplayError(`manifest ExprSpec has invalid kind ${JSON.stringify(kind)}`);
+  if (kind === "json_object") {
+    const rawFields = reqDict(m["fields"], "manifest ExprSpec fields");
+    const fields = new Map<string, ExprSpec>();
+    for (const key of Object.keys(rawFields)) {
+      const field = exprFromDict(rawFields[key]);
+      if (field === null) throw new TapedReplayError(`manifest ExprSpec json_object field ${JSON.stringify(key)} is missing`);
+      fields.set(key, field);
+    }
+    return { kind: "json_object", fields };
+  }
+  if (kind === "json_array") {
+    const items = reqList(m["items"], "manifest ExprSpec items").map((item, i) => {
+      const parsed = exprFromDict(item);
+      if (parsed === null) throw new TapedReplayError(`manifest ExprSpec json_array item ${i} is missing`);
+      return parsed;
+    });
+    return { kind: "json_array", items };
+  }
   const rawArgs = reqList(m["args"] ?? [], "manifest ExprSpec args");
   const rawExprs = reqList(m["exprs"] ?? [], "manifest ExprSpec exprs");
   return {
@@ -655,7 +674,8 @@ export async function replayTrace(archive: Uint8Array, passphrase: string | Uint
         const cap = ctx.stage.execution.capability as string;
         const args: Record<string, unknown> = {};
         for (const [name, ex] of (ctx.stage.execution.args as Map<string, any>) ?? new Map()) {
-          if (ex.kind === "literal") args[name] = ex.value;
+          if (ex.kind === "json_object" || ex.kind === "json_array") args[name] = resolveJsonExecArg(ex, ctx.inputs, ctx.readableContext);
+          else if (ex.kind === "literal") args[name] = ex.value;
           else if (ex.kind === "ref" && ex.ref?.kind === "input") args[name] = (ctx.inputs as Record<string, unknown>)[ex.ref.name];
           else args[name] = ex.value;
         }

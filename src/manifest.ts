@@ -43,7 +43,14 @@ export type ExprSpec =
       readonly op: string;
       readonly left: ExprSpec;
       readonly right: ExprSpec;
-    };
+    }
+  /**
+   * JSON object assembled at run time; valid only as `browser.js.run` input.
+   * A `Map` keeps every key, including `__proto__`, as ordinary data.
+   */
+  | { readonly kind: "json_object"; readonly fields: ReadonlyMap<string, ExprSpec> }
+  /** JSON array assembled at run time; valid only as `browser.js.run` input. */
+  | { readonly kind: "json_array"; readonly items: readonly ExprSpec[] };
 
 export type GuardSpec =
   | { readonly kind: "always" }
@@ -167,6 +174,15 @@ function convertExpr(expr: ExprJson): ExprSpec {
         left: convertExpr(expr.left),
         right: convertExpr(expr.right),
       };
+    case "json_object":
+      return {
+        kind: "json_object",
+        fields: new Map(
+          Object.keys(expr.fields).map((k) => [k, convertExpr(expr.fields[k])] as const),
+        ),
+      };
+    case "json_array":
+      return { kind: "json_array", items: expr.items.map(convertExpr) };
   }
 }
 function convertGuard(guard: GuardJson): GuardSpec {

@@ -18,6 +18,12 @@ import {
   isWebAllowedCapability,
   WEB_DETERMINISTIC_ONLY_CAPABILITIES,
 } from "./capabilities.js";
+import {
+  isDynamicJsonArg,
+  isJsonContainerKind,
+  jsonArgPath,
+  jsonLiteralIssue,
+} from "./json-args.js";
 
 // ---------------------------------------------------------------------------
 // Raw IR JSON types (snake_case, matching serde output)
@@ -48,9 +54,54 @@ export type ExprJson =
   | { kind: "and"; exprs?: ExprJson[] }
   | { kind: "or"; exprs?: ExprJson[] }
   | { kind: "compare"; op: string; left: ExprJson; right: ExprJson }
-  | { kind: "binop"; op: string; left: ExprJson; right: ExprJson };
+  | { kind: "binop"; op: string; left: ExprJson; right: ExprJson }
+  | { kind: "json_object"; fields: Record<string, ExprJson> }
+  | { kind: "json_array"; items: ExprJson[] };
 
-export const ExprJson: z.ZodType<ExprJson> = z.discriminatedUnion("kind", [
+/**
+ * Decode a `json_object` expression's `fields` map.
+ *
+ * `z.record` assigns decoded entries onto a fresh object and silently drops a
+ * `__proto__` key, so a JSON object with that ordinary data key would lose it.
+ * This decoder walks the raw object's own keys and rebuilds the map with
+ * `Object.fromEntries`, which defines each key as an own data property.
+ */
+const JsonObjectFieldsJson = z.unknown().transform((raw, ctx) => {
+  if (!isPlainJsonObject(raw)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "json_object fields must be a JSON object",
+    });
+    return z.NEVER;
+  }
+  const entries: [string, ExprJson][] = [];
+  let ok = true;
+  for (const key of Object.keys(raw)) {
+    const parsed = ExprJson.safeParse(raw[key]);
+    if (!parsed.success) {
+      ok = false;
+      for (const issue of parsed.error.issues) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [key, ...issue.path],
+          message: issue.message,
+        });
+      }
+      continue;
+    }
+    entries.push([key, parsed.data]);
+  }
+  if (!ok) return z.NEVER;
+  return Object.fromEntries(entries) as Record<string, ExprJson>;
+});
+
+function isPlainJsonObject(value: unknown): value is Record<string, unknown> {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+export const ExprJson: z.ZodType<ExprJson, z.ZodTypeDef, unknown> = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("not"),
     expr: z.lazy(() => ExprJson),
@@ -92,6 +143,18 @@ export const ExprJson: z.ZodType<ExprJson> = z.discriminatedUnion("kind", [
     op: z.string(),
     left: z.lazy(() => ExprJson),
     right: z.lazy(() => ExprJson),
+  }),
+  // Dynamic JSON containers. They are valid only as the `input` argument of
+  // a `browser.js.run` stage and only when the subtree embeds a reference;
+  // static JSON stays an ordinary `literal` with type `json`. Placement is
+  // enforced by `validateForWeb`.
+  z.object({
+    kind: z.literal("json_object"),
+    fields: JsonObjectFieldsJson,
+  }),
+  z.object({
+    kind: z.literal("json_array"),
+    items: z.array(z.lazy(() => ExprJson)),
   }),
 ]);
 
@@ -234,6 +297,146 @@ export interface WebValidationIssue {
   readonly message: string;
 }
 
+type NodeJsonT = z.infer<typeof NodeJson>;
+type WriteInfo = { type: string; optional: boolean };
+
+/** Direct sub-expressions of an expression, for structural walks. */
+function childExprs(expr: ExprJson): ExprJson[] {
+  switch (expr.kind) {
+    case "not":
+      return [expr.expr];
+    case "method_call":
+      return [expr.receiver, ...(expr.args ?? [])];
+    case "and":
+    case "or":
+      return [...(expr.exprs ?? [])];
+    case "compare":
+    case "binop":
+      return [expr.left, expr.right];
+    case "json_object":
+      return Object.keys(expr.fields).map((k) => expr.fields[k]);
+    case "json_array":
+      return [...expr.items];
+    case "ref":
+    case "literal":
+      return [];
+  }
+}
+
+/** Report any JSON container used outside the `browser.js.run` input argument. */
+function rejectMisplacedJsonContainers(
+  expr: ExprJson,
+  path: string,
+  where: string,
+  issues: WebValidationIssue[],
+): void {
+  if (isJsonContainerKind(expr.kind)) {
+    issues.push({
+      path,
+      message: `${where} uses a '${expr.kind}' expression, which is only valid as the 'input' argument of a browser.js.run stage`,
+    });
+    return;
+  }
+  for (const child of childExprs(expr)) {
+    rejectMisplacedJsonContainers(child, path, where, issues);
+  }
+}
+
+/**
+ * Validate the `input` argument of a `browser.js.run` stage.
+ *
+ * Accepts JSON literals, refs, and `json_object`/`json_array` containers that
+ * embed at least one ref. Every ref must resolve when the stage runs: a
+ * declared workflow input, or a declared output of another stage that this
+ * stage reads. Policy-local bound refs are rejected. Returns whether the
+ * expression contains a ref.
+ */
+function validateJsRunInputExpr(
+  node: NodeJsonT,
+  expr: ExprJson,
+  segments: (string | number)[],
+  inputTypes: ReadonlyMap<string, string>,
+  writesPerNode: ReadonlyMap<string, ReadonlyMap<string, WriteInfo>>,
+  issues: WebValidationIssue[],
+): boolean {
+  const path = `nodes.${node.id}.execution.args.input`;
+  const at = jsonArgPath("input", segments);
+  const prefix = `deterministic stage "${node.id}" (capability browser.js.run) ${at}`;
+  switch (expr.kind) {
+    case "literal": {
+      const issue = jsonLiteralIssue(expr.type, expr.value);
+      if (issue !== null) issues.push({ path, message: `${prefix}: ${issue}` });
+      return false;
+    }
+    case "ref": {
+      const ref = expr.ref;
+      if (ref.kind === "bound") {
+        issues.push({
+          path,
+          message: `${prefix} references bound variable '${ref.name}', which exists only inside policies`,
+        });
+      } else if (ref.kind === "input") {
+        if (!inputTypes.has(ref.name)) {
+          issues.push({
+            path,
+            message: `${prefix} references undeclared workflow input '${ref.name}'`,
+          });
+        }
+      } else if (ref.node === node.id) {
+        issues.push({
+          path,
+          message: `${prefix} references its own output '${ref.node}.${ref.field}', which is not available while the stage runs`,
+        });
+      } else if (writesPerNode.get(ref.node)?.get(ref.field) === undefined) {
+        issues.push({
+          path,
+          message: `${prefix} references undeclared stage output '${ref.node}.${ref.field}'`,
+        });
+      } else if (
+        !node.reads.some(
+          (r) => r.ref.kind === "node_output" && r.ref.node === ref.node && r.ref.field === ref.field,
+        )
+      ) {
+        issues.push({
+          path,
+          message: `${prefix} references '${ref.node}.${ref.field}', which is not among the stage's reads`,
+        });
+      }
+      return true;
+    }
+    case "json_object":
+    case "json_array": {
+      let hasRef = false;
+      if (expr.kind === "json_object") {
+        for (const key of Object.keys(expr.fields)) {
+          if (validateJsRunInputExpr(node, expr.fields[key], [...segments, key], inputTypes, writesPerNode, issues)) {
+            hasRef = true;
+          }
+        }
+      } else {
+        expr.items.forEach((item, i) => {
+          if (validateJsRunInputExpr(node, item, [...segments, i], inputTypes, writesPerNode, issues)) {
+            hasRef = true;
+          }
+        });
+      }
+      if (!hasRef) {
+        issues.push({
+          path,
+          message: `${prefix}: '${expr.kind}' contains no references; encode static JSON as a literal of type 'json'`,
+        });
+      }
+      return hasRef;
+    }
+    default:
+      issues.push({
+        path,
+        message: `${prefix}: expression kind '${expr.kind}' is not a JSON value; use a JSON literal, a ref, or a json_object/json_array container`,
+      });
+      return false;
+  }
+}
+
 /**
  * Defensively reject web-incompatible constructs in a decoded IR.
  *
@@ -249,15 +452,9 @@ export function validateForWeb(ir: WorkflowIrJson): WebValidationIssue[] {
     ir.inputs.map((inp) => [inp.id, inp.type]),
   );
   // Resolve node output writes as node -> (field -> write).
-  const writesPerNode = new Map<
-    string,
-    Map<string, { type: string; optional: boolean }>
-  >();
+  const writesPerNode = new Map<string, Map<string, WriteInfo>>();
   for (const node of ir.nodes) {
-    const writes = new Map<
-      string,
-      { type: string; optional: boolean }
-    >();
+    const writes = new Map<string, WriteInfo>();
     for (const w of node.writes) {
       writes.set(w.name, { type: w.type, optional: w.optional });
     }
@@ -377,7 +574,42 @@ export function validateForWeb(ir: WorkflowIrJson): WebValidationIssue[] {
           }
         }
       }
+
+      // browser.js.run input: a JSON value, possibly assembled from refs.
+      if (node.execution.capability === "browser.js.run") {
+        const inputExpr = node.execution.args?.["input"];
+        if (inputExpr) {
+          validateJsRunInputExpr(node, inputExpr, [], inputTypes, writesPerNode, issues);
+        }
+      }
     }
+    // JSON containers are valid only as the browser.js.run input argument.
+    for (const [argName, argExpr] of Object.entries(node.execution.args ?? {})) {
+      if (
+        node.execution.kind === "tool" &&
+        isDynamicJsonArg(node.execution.capability ?? "", argName)
+      ) {
+        continue;
+      }
+      rejectMisplacedJsonContainers(
+        argExpr,
+        `nodes.${node.id}.execution.args.${argName}`,
+        `exec arg '${argName}' of stage "${node.id}"`,
+        issues,
+      );
+    }
+    node.transitions.forEach((t, i) => {
+      const guardExprs =
+        t.guard.kind === "eq" ? [t.guard.left, t.guard.right] : t.guard.kind === "if" ? [t.guard.cond] : [];
+      for (const e of guardExprs) {
+        rejectMisplacedJsonContainers(
+          e,
+          `nodes.${node.id}.transitions.${i}`,
+          `transition guard of stage "${node.id}"`,
+          issues,
+        );
+      }
+    });
     // Reject deterministic-only capabilities in model stages
     if (node.execution.kind === "model") {
       for (const req of node.requires) {
@@ -393,6 +625,14 @@ export function validateForWeb(ir: WorkflowIrJson): WebValidationIssue[] {
 
   // Policies
   for (const policy of ir.policies) {
+    if (policy.condition) {
+      rejectMisplacedJsonContainers(
+        policy.condition,
+        `policies.${policy.id}.condition`,
+        `condition of policy "${policy.id}"`,
+        issues,
+      );
+    }
     if (!isWebAllowedCapability(policy.trigger.capability)) {
       issues.push({
         path: `policies.${policy.id}`,
