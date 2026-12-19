@@ -6,11 +6,11 @@ enforcement, model-backed stage execution, and live event streaming.
 
 ## Compiler references
 
-NemoIR is a compiler stack for agent workflows. Canonical workflow language, IR semantics, and browser-target behavior live in the public compiler repo:
+NemoIR is a compiler stack for agent workflows. Canonical workflow language, IR semantics, and browser-target behavior live in the public documentation repository:
 
-- [Compiler repo](https://github.com/hkalexling/nemoir-compiler)
-- [DSL and IR spec](https://github.com/hkalexling/nemoir-compiler/blob/master/docs/dsl-and-ir.md)
-- [Web target guide](https://github.com/hkalexling/nemoir-compiler/blob/master/docs/targets/web.md)
+- [Compiler documentation](https://github.com/hkalexling/nemoir)
+- [DSL and IR spec](https://github.com/hkalexling/nemoir/blob/master/docs/dsl-and-ir.md)
+- [Web target guide](https://github.com/hkalexling/nemoir/blob/master/docs/targets/web.md)
 
 ## Status
 
@@ -95,7 +95,7 @@ runtime itself does not require React.
 The browser target supports browser-safe capabilities and does not implement
 the Python runtime's execution-contract mediation, snapshot verification, or
 snapshot publication. Compile workflows for the web target and consult the
-[Web target guide](https://github.com/hkalexling/nemoir-compiler/blob/master/docs/targets/web.md)
+[Web target guide](https://github.com/hkalexling/nemoir/blob/master/docs/targets/web.md)
 for its compatibility checks. Runtime manifest decoding is defensive and does
 not replace compiler validation.
 
@@ -203,7 +203,7 @@ reusing the same library reports as the browser viewer:
 
 The artifact format, capture profiles, verification and replay levels, and
 publication gates are documented in the public compiler docs:
-[Trace artifacts](https://github.com/hkalexling/nemoir-compiler/blob/master/docs/trace.md).
+[Trace artifacts](https://github.com/hkalexling/nemoir/blob/master/docs/trace.md).
 
 ```bash
 npx nemotrace-js verify run.nemotrace                          # public levels
