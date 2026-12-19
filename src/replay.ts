@@ -276,9 +276,7 @@ function fixturePlaceholder(marker: Record<string, unknown>): unknown {
 function unmarkFixture(value: unknown): unknown {
   if (isRedactionMarker(value)) return fixturePlaceholder(value as Record<string, unknown>);
   if (value !== null && typeof value === "object" && !Array.isArray(value)) {
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) out[k] = unmarkFixture(v);
-    return out;
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, unmarkFixture(v)]));
   }
   if (Array.isArray(value)) return (value as unknown[]).map((v) => unmarkFixture(v));
   return value;

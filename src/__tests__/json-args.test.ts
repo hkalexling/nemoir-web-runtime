@@ -404,10 +404,10 @@ describe("browser.js.run input: references and dynamic containers", () => {
       provenance: { frontend: "test", target: "web", compilerVersion: "test", irVersion: "0.2", irSha256: `sha256:${"ab".repeat(32)}` },
       vaultPassphrase: "json-args-passphrase",
     });
-    const expr = obj({ essay: inputRef("essay"), nested: arr(inputRef("n"), lit({ k: "v" })) });
+    const expr = obj({ ["__proto__"]: inputRef("essay"), nested: arr(inputRef("n"), lit({ k: "v" })) });
     const agent = new WorkflowAgent(asWire(jsRunIr(expr)), { browserTools: { jsWorkerFactory: workerFactory([]) } });
     const result = await agent.run(BASE_INPUTS, { trace: recorder });
-    expect((result.output as { seen: unknown }).seen).toEqual({ essay: "An essay.", nested: [2, { k: "v" }] });
+    expect((result.output as { seen: unknown }).seen).toEqual({ ["__proto__"]: "An essay.", nested: [2, { k: "v" }] });
     const report = await replayTrace(recorder.archiveBytes!, "json-args-passphrase");
     expect(report.divergences).toEqual([]);
     expect(report.matched).toBe(true);

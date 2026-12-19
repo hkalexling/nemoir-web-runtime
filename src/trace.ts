@@ -1382,7 +1382,7 @@ export class TraceRecorder {
   private scrubVaultNode(value: unknown): unknown {
     if (value !== null && typeof value === "object" && !Array.isArray(value)) {
       const mapping = value as Record<string, unknown>;
-      const out: Record<string, unknown> = {};
+      const out: Record<string, unknown> = Object.create(null);
       for (const [rawKey, rawItem] of Object.entries(mapping)) {
         const lowered = rawKey.toLowerCase();
         if (_VAULT_CREDENTIAL_KEYS.has(lowered)) {
