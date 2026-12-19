@@ -1,6 +1,6 @@
 {
   "name": "@nemoir/web-runtime",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "TypeScript runtime for browser-compatible NemoIR workflows with WebLLM, tool policies, streaming events and NemoTrace verification and replay.",
   "license": "MIT",
   "repository": {
