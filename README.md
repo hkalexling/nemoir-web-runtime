@@ -6,7 +6,7 @@ enforcement, model-backed stage execution, and live event streaming.
 
 ## Compiler references
 
-NemoIR is a research-pilot compiler stack. Canonical workflow language, IR semantics, and browser-target behavior live in the public compiler repo:
+NemoIR is a compiler stack for agent workflows. Canonical workflow language, IR semantics, and browser-target behavior live in the public compiler repo:
 
 - [Compiler repo](https://github.com/hkalexling/nemoir)
 - [DSL and IR spec](https://github.com/hkalexling/nemoir/blob/master/docs/dsl-and-ir.md)
@@ -14,7 +14,7 @@ NemoIR is a research-pilot compiler stack. Canonical workflow language, IR seman
 
 ## Status
 
-**Phase 3 (WebLLM adapter + generic UI) is implemented** with
+The WebLLM adapter and generic UI support
 grammar-constrained JSON decoding for tool-less stages,
 structured load-failure diagnostics and recovery, deployer-controlled
 model-source profiles, device-capability probing and model-fit
@@ -30,9 +30,9 @@ runtime itself does not require React.
 - **Framework-neutral.** This package does not require React. The
   generated `main.tsx` is one consumer; a vanilla or framework-less host
   can consume `agent.stream()` directly. React is an optional peer dep.
-- **Backend-neutral.** It is a TypeScript port of `python/nemoir-runtime`,
-  reproducing the same state-machine loop, guard/expression evaluator,
-  output validation, policy enforcement, and event streaming semantics.
+- **Browser execution.** The runtime implements a state-machine loop,
+  guard and expression evaluation, output validation, policy enforcement,
+  and event streaming for the supported web target.
   The compiler docs above remain canonical for DSL/IR and web-target semantics.
 - **Browser-safe only.** Ships implementations for `user.elicit` and
   `user.confirm` via an injected `WebUiHost`. No `fs.*`, no `os.shell`.
@@ -89,6 +89,19 @@ runtime itself does not require React.
   a user input or prior model-stage output that a later deterministic stage
   executes only after `before browser.js.sandbox(code) requires user.confirm`.
   It is never exposed as a model-callable tool.
+
+## Execution and trace scope
+
+The browser target supports browser-safe capabilities and does not implement
+the Python runtime's execution-contract mediation, snapshot verification, or
+snapshot publication. Compile workflows for the web target and consult the
+[Web target guide](https://github.com/hkalexling/nemoir/blob/master/docs/targets/web.md)
+for its compatibility checks. Runtime manifest decoding is defensive and does
+not replace compiler validation.
+
+The Web trace verifier can verify Python archives containing confinement
+metadata. The Web publication scanner currently rejects those metadata keys,
+so it cannot prepare such archives for republication.
 
 ## Dynamic JavaScript sandbox
 
